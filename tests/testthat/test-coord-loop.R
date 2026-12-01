@@ -543,6 +543,60 @@ test_that("loops at time points are labelled since the start of the loop", {
   )
 })
 
+test_that("warped axes looped by a duration are labelled by proportion", {
+  skip_on_cran()
+  axis <- function(p) {
+    view <- ggplot_build(p)$layout$panel_params[[1]]$x
+    keep <- !is.na(view$breaks)
+    list(at = view$breaks[keep], labels = view$get_labels()[keep])
+  }
+  days <- data.frame(day = mixtime::date("2021-01-01") + 0:119, y = 1:120)
+  p <- ggplot(days, aes(day, y)) +
+    geom_line() +
+    scale_x_mixtime(
+      transform = transform_warp(mixtime::yearmonth("2020 Dec") + 0:5 + 0)
+    )
+
+  # Not "M0" at every break, which is where the warped position falls in a month
+  looped <- axis(p + coord_loop(time_loops = mixtime::months(1L)))
+  expect_equal(looped$labels, c("0%", "25%", "50%", "75%"))
+  expect_equal(diff(looped$at), rep(0.25, 3))
+
+  calendar <- axis(
+    p +
+      coord_calendar(
+        rows = mixtime::months(1L),
+        cols = NULL,
+        panes = NULL,
+        cells = NULL
+      )
+  )
+  expect_equal(calendar$labels, c("0%", "25%", "50%", "75%"))
+
+  # Options of the scale take precedence
+  custom <- p +
+    scale_x_mixtime(
+      transform = transform_warp(mixtime::yearmonth("2020 Dec") + 0:5 + 0),
+      labels = function(x) rep("a", length(x))
+    )
+  expect_equal(
+    unique(axis(custom + coord_loop(time_loops = mixtime::months(1L)))$labels),
+    "a"
+  )
+
+  # Loops with no common width have no proportion, and are named as before
+  uneven <- p +
+    scale_x_mixtime(
+      transform = transform_warp(
+        mixtime::yearmonth(c("2020 Dec", "2021 Jan", "2021 Mar", "2021 Apr", "2021 Jun")) + 0
+      )
+    )
+  expect_no_match(
+    axis(uneven + coord_loop(time_loops = mixtime::months(1L)))$labels,
+    "%"
+  )
+})
+
 test_that("elapsed labels support loop points of other granularities", {
   axis <- function(p) {
     view <- ggplot_build(p)$layout$panel_params[[1]]$x

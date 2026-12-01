@@ -256,6 +256,10 @@ CoordLoop <- function(coord) {
     # below. Loops over `self$time_loops` directly, ignoring `cuts`.
     loop_granule = function(self, cuts) self$time_loops,
 
+    # Hook: the time points that start each loop, which are `cuts` here. For
+    # labelling warped axes by the proportion of the loop.
+    loop_points = function(self, cuts) cuts,
+
     # Hook: the granule the time axis is divided into, stepping breaks and
     # naming labels unless the scale has breaks of its own. Here, a unit of
     # the loop's calendar dividing it into a handful of parts (see
@@ -280,7 +284,17 @@ CoordLoop <- function(coord) {
         # Loops at time points have no cycle to name positions within.
         as_elapsed_scale(scale, cuts, limits)
       } else {
-        as_cyclical_scale(scale, cycle, divide, align)
+        elapsed <- if (is_warped_scale(scale)) {
+          # Warped positions fall partway through the warp's granule, and so
+          # name no cycle of it ("M0" at every break). Loops of a common width
+          # are labelled by the proportion of the loop instead.
+          as_elapsed_scale(scale, self$loop_points(cuts), limits)
+        }
+        if (!is.null(elapsed) && !identical(elapsed, scale)) {
+          elapsed
+        } else {
+          as_cyclical_scale(scale, cycle, divide, align)
+        }
       }
       if (time_x) list(x = scale, y = scale_y) else list(x = scale_x, y = scale)
     },
@@ -500,6 +514,14 @@ as_cyclical_scale <- function(scale, time_loops, divisions = NULL, align = 0) {
   # A child, not a mutation: the view scale formats labels at draw time,
   # long after `setup_panel_params()` returns.
   inject(ggplot2::ggproto(NULL, scale, !!!fields))
+}
+
+#' Does a scale warp time with `transform_warp()`?
+#' @param scale The positional `Scale` handling the time aesthetic.
+#' @noRd
+is_warped_scale <- function(scale) {
+  inherits(scale, "ScaleContinuousMixtime") &&
+    identical(scale$get_transformation()$name, "mixtime(warp)")
 }
 
 #' Are loops given as time points?

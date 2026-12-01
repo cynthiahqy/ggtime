@@ -1,5 +1,12 @@
 # ggtime (development version)
 
+## Bug fixes
+
+* `coord_loop()` and `coord_calendar()` now label a warped time scale (from
+  `transform_warp()`) by the proportion of the loop, such as `"50%"`, when the
+  loops are given as `time_loops` (or `rows`). Previously every break was
+  labelled with the first position of the warp's granule (e.g. `"M0"`).
+
 # ggtime 1.2.0
 
 ## New features
