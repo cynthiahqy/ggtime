@@ -421,6 +421,10 @@ CoordCalendar <- function(coord) {
     # (e.g. a weekday), read from `cuts` for this panel's own row granule.
     loop_granule = function(self, cuts) cuts$granules$rows,
 
+    # Hook: the time points that start each row, for labelling warped axes
+    # by the proportion of the row.
+    loop_points = function(self, cuts) cuts$row_grid,
+
     # Hook: breaks the axis at every `cell` boundary, matching the `cell`
     # gridlines (`calendar_cell_grid()`). Returns `NULL` (scale's own
     # breaks) when `cells` can't cut the axis or a row holds more cells
